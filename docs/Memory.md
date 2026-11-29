@@ -250,6 +250,7 @@ Milestones follow the proposal (M1 to M7). Tick items when done and add the date
 - Live mode without headphones can hear its own voice. The echo check ignores speech that mostly repeats the answer, but test it on real speakers.
 - SQLAlchemy 2.1: `Result.tuples()` is deprecated and `dict(result.tuples())` fails; iterate the result rows directly. With bound parameters, `group_by(func.coalesce(col, "x"))` does not match the selected `coalesce` in Postgres; group by the raw column.
 - A "CORS error" in the browser on an admin call usually means the API returned 500 (error responses have no CORS headers). Read the API log first. Database-set columns must be fetched by the flush (`eager_defaults` on `Base`) or reading them after commit crashes async sessions.
+- "You're offline. Reconnecting…" right after the chat page loads, with no `/ws/chat` line in the API log, means the web app has no socket URL (no `apps/web/.env.local`). Since 2026-11-29 `next dev` defaults to `http://localhost:8000` and derives the socket URL from the API URL; production builds still need `NEXT_PUBLIC_API_URL` set (Vercel).
 - Next.js 16 client pages read query strings with `use(props.searchParams)`; reading `window.location` in an effect trips the `react-hooks/set-state-in-effect` lint rule.
 - Voice APIs in the browser differ by device. Urdu voices and speech recognition quality vary, so test on real devices.
 
@@ -361,3 +362,8 @@ Template:
 - Eval with OpenAI embeddings and templates (no LLM calls): correct answers 94% (72/77) at 0.62 -> **97% (75/77)** at 0.54; correct fallback 100% (21/21) both; voice 9/9. Offline eval unchanged at 92% (71/77). The 2 remaining misses are rule-routing (a fee and a deadline question), not retrieval.
 - Note: borderline questions (Roman Urdu "kitne marks", similarity 0.541 on the local database) can still fall back when the LLM planner rewrites the search query.
 
+### 2026-11-29 · M5 · OpenAI and chatbot check; "You're offline" fixed
+- Checked: OpenAI key configured (`gpt-5-nano`, `text-embedding-3-small` at 768, RPD cap 500); Groq has no key so it is skipped and OpenAI answers every LLM turn (billed). 8 chat questions over `/ws/chat`: fees, I.Com eligibility, Roman Urdu marks, passed deadline, office phone, out-of-scope and injection fallbacks all correct. The rate limit (20 / 10 min) triggered as designed.
+- Found: two leftover key dates ("Midterm exams start jlzdw / jpanz") in the local `.localdb` from the manual admin test; local data only.
+- Fixed: the chat showed "You're offline. Reconnecting…" at once. Root cause: no `apps/web/.env.local`, so `NEXT_PUBLIC_WS_URL` was undefined and `useChat` marked the chat offline without trying to connect. `lib/config.ts` now defaults the API URL to `http://localhost:8000` under `next dev` only and derives the socket URL from the API URL (http->ws, https->wss) when it is not set; production and tests do not guess.
+- Tests: vitest 99 passed (5 new in `tests/config.test.ts`); tsc and eslint clean; pytest 485 passed; headless browser check without any env vars: socket connects, answer arrives.
