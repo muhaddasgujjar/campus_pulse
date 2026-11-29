@@ -1,10 +1,10 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Download, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { Button, Card, Field, Input, Loading, Notice, PageHeader, Select, TextArea } from "@/components/admin/ui";
-import { adminApi, type InstitutionSettings, type Named } from "@/lib/admin/api";
+import { adminApi, type InstitutionSettings, type Named, saveBlob } from "@/lib/admin/api";
 
 function lines(text: string): string[] {
   return text
@@ -22,6 +22,8 @@ export default function SettingsPage() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [offices, setOffices] = useState<Named[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     adminApi
@@ -62,6 +64,19 @@ export default function SettingsPage() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function exportAll() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const blob = await adminApi.exportAll();
+      saveBlob(blob, `campus-pulse-export-${new Date().toISOString().slice(0, 10)}.zip`);
+    } catch (e) {
+      setExportError((e as Error).message);
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -142,6 +157,19 @@ export default function SettingsPage() {
           </Button>
         </div>
       </form>
+      <Card className="mt-6 flex max-w-3xl flex-col gap-3">
+        <h2 className="font-semibold">Backup</h2>
+        <p className="text-sm text-muted">
+          The free database plan keeps no backups. Download all data (JSON and CSV) at least once a week and before
+          big changes. Student chats are not included.
+        </p>
+        {exportError ? <Notice tone="error">{exportError}</Notice> : null}
+        <div>
+          <Button onClick={exportAll} disabled={exporting}>
+            <Download size={16} aria-hidden="true" /> {exporting ? "Preparing…" : "Export all data"}
+          </Button>
+        </div>
+      </Card>
     </>
   );
 }

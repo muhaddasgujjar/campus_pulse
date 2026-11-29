@@ -171,3 +171,19 @@ describe("upload types", () => {
     expect(uploadType(new File(["x"], "notes.txt"))).toBeNull();
   });
 });
+
+describe("export all data (OPS-4)", () => {
+  it("downloads the zip as a Blob and reports server errors", async () => {
+    const { adminApi } = await import("@/lib/admin/api");
+    serve({
+      "/api/admin/export": () =>
+        new Response("PK zip bytes", { status: 200, headers: { "Content-Type": "application/zip" } }),
+    });
+    const blob = await adminApi.exportAll();
+    expect(blob).toBeInstanceOf(Blob);
+    expect(await blob.text()).toBe("PK zip bytes");
+
+    serve({ "/api/admin/export": () => json({ detail: "forbidden" }, 403) });
+    await expect(adminApi.exportAll()).rejects.toMatchObject({ status: 403 });
+  });
+});

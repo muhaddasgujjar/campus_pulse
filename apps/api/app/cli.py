@@ -29,8 +29,8 @@ from app.core.auth import AuthenticatedUser
 from app.core.config import get_settings
 from app.db.models import Department, Document, KbEntry, Office, Profile
 from app.db.session import create_engine, create_sessionmaker
+from app.services import backup, users
 from app.services import content_admin as admin
-from app.services import users
 from app.services.embeddings import build_embedder
 from app.services.ingestion import index_entry
 from app.services.seeding import KbEntryRow, load_seed_dir
@@ -249,6 +249,30 @@ async def cmd_reindex(session: AsyncSession, args: argparse.Namespace) -> int:
     return 0
 
 
+async def cmd_export(session: AsyncSession, args: argparse.Namespace) -> int:
+    data, counts = await backup.export_zip(session, await _institution(session))
+    await asyncio.to_thread(Path(args.file).write_bytes, data)
+    print(f"Wrote {args.file}: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    return 0
+
+
+async def cmd_restore(session: AsyncSession, args: argparse.Namespace) -> int:
+    """Restore an export into a fresh, migrated database, then re-embed (OPS-4)."""
+    try:
+        data = await asyncio.to_thread(Path(args.file).read_bytes)
+        report = await backup.restore_zip(session, data)
+    except backup.RestoreError as exc:
+        raise admin.ContentError(str(exc)) from exc
+    print("Restored: " + ", ".join(f"{k} {v}" for k, v in report.tables.items()))
+    if report.profiles_skipped:
+        print(
+            "Skipped profiles with no Supabase account (re-create them with `user add`): "
+            + ", ".join(report.profiles_skipped)
+        )
+    await session.flush()
+    return await cmd_reindex(session, args)
+
+
 # --- parser --------------------------------------------------------------------------------
 
 
@@ -380,6 +404,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     reindex = sub.add_parser("reindex", help="Re-chunk and re-embed all approved content")
     reindex.set_defaults(func=cmd_reindex)
+
+    export = sub.add_parser("export", help="Write every table to a zip (JSON + CSV), OPS-4")
+    export.add_argument("file")
+    export.set_defaults(func=cmd_export)
+    restore = sub.add_parser(
+        "restore", help="Load an export into a fresh, migrated database and re-embed (OPS-4)"
+    )
+    restore.add_argument("file")
+    restore.set_defaults(func=cmd_restore)
 
     user = sub.add_parser("user", help="Staff and admin accounts").add_subparsers(
         dest="user_command", required=True

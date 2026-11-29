@@ -10,14 +10,14 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import Session, StaffUser, chat_services, require
 from app.core.auth import AuthenticatedUser
 from app.db.models import AuditLog, Department, Institution, Office, Profile
-from app.services import audit, monitoring
+from app.services import audit, backup, monitoring
 from app.services import users as accounts
 from app.services.chat import ChatServices
 from app.services.content_admin import ContentError
@@ -28,6 +28,7 @@ UserAdmin = Annotated[AuthenticatedUser, Depends(require("manage_users"))]
 AuditViewer = Annotated[AuthenticatedUser, Depends(require("view_audit"))]
 MetricsViewer = Annotated[AuthenticatedUser, Depends(require("view_metrics"))]
 SettingsEditor = Annotated[AuthenticatedUser, Depends(require("edit_settings"))]
+Exporter = Annotated[AuthenticatedUser, Depends(require("export"))]
 
 
 def auth_admin(request: Request) -> accounts.AuthAdmin:
@@ -399,3 +400,33 @@ async def put_settings(
                 actor_id=user.user_id,
             )
     return _settings_out(inst, services.settings.institution_disclaimer)
+
+
+# --- export all data (OPS-4) -------------------------------------------------------------
+
+
+@router.get("/export")
+async def export_all(user: Exporter, session: Session) -> Response:
+    """Zip of JSON and CSV for every table of the admin's institution (app.services.backup).
+    The free plan has no backups: this file plus the seed files in git is the backup."""
+    async with session.begin():
+        data, counts = await backup.export_zip(session, user.institution_id)
+        audit.record(
+            session,
+            institution_id=user.institution_id,
+            action="export",
+            table_name="all",
+            row_id=None,
+            diff={"tables": counts},
+            actor_label=user.label,
+            actor_id=user.user_id,
+        )
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="campus-pulse-export-{stamp}.zip"',
+            "Cache-Control": "no-store",
+        },
+    )
