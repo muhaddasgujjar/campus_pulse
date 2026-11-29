@@ -3,8 +3,11 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import asyncpg
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 from app.api import (
     account,
@@ -65,6 +68,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.dependency_overrides[get_settings] = lambda: settings
+
+    # Database unreachable (Supabase paused, network, pooler full): a clear 503 instead of a
+    # 500. Handled inside the CORS middleware, so the browser sees the message and not a
+    # "CORS error" (OPS-5, Architectural.md Section 14).
+    async def database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        log.error("database_unavailable", path=request.url.path, error=type(exc).__name__)
+        return JSONResponse(
+            {
+                "detail": "The database is unavailable right now (it may be paused). "
+                "Please try again in a minute."
+            },
+            status_code=503,
+            headers={"Retry-After": "60"},
+        )
+
+    for error in (
+        OperationalError,
+        InterfaceError,
+        asyncpg.PostgresConnectionError,
+        asyncpg.InterfaceError,
+        ConnectionError,
+        TimeoutError,
+    ):
+        app.add_exception_handler(error, database_unavailable)
     app.state.auth = TokenVerifier(settings)
     app.state.auth_admin = build_auth_admin(settings)
 
