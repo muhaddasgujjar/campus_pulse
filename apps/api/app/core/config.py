@@ -124,6 +124,8 @@ class Settings(BaseSettings):
     # --- ops ---
     internal_jobs_secret: SecretStr | None = None
     chat_retention_days: int = Field(default=60, gt=0)
+    # Free plan database size (Supabase: 500 MB). The daily job alerts at 80 % (OPS-3).
+    database_limit_mb: int = Field(default=500, gt=0)
 
     @field_validator("institution_disclaimer", mode="before")
     @classmethod

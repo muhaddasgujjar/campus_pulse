@@ -14,6 +14,7 @@ from app.api import (
     chat,
     chat_ws,
     health,
+    internal_jobs,
     public,
     voice,
 )
@@ -86,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin_content.router)
     app.include_router(admin_tables.router)
     app.include_router(admin_people.router)
+    app.include_router(internal_jobs.router)
     return app
 
 
