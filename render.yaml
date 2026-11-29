@@ -1,0 +1,79 @@
+# Render Blueprint for the API (free plan, Docker runtime). Render reads this file from the
+# repository root. Step by step setup: docs/Deployment.md.
+#
+# No secret is stored here: `sync: false` makes Render ask for each value in the dashboard
+# when the Blueprint is created (Dashboard > New > Blueprint). Use the PROD Supabase project.
+services:
+  - type: web
+    name: campus-pulse-api
+    runtime: docker
+    plan: free
+    region: singapore # closest free region to Pakistan
+    branch: main
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /healthz
+    # Deploy only after the GitHub checks on the commit pass (CI and the migration run), so
+    # new code never starts before its migration. Dashboard: Settings > Auto-Deploy.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: LOG_LEVEL
+        value: INFO
+      - key: INSTITUTION_SLUG
+        value: lgu
+      - key: INSTITUTION_UTC_OFFSET_HOURS
+        value: "5"
+      - key: CORS_ORIGINS # the Vercel URL, e.g. https://campus-pulse.vercel.app (no slash)
+        sync: false
+      # --- Supabase (prod project): pooler URLs, Auth ---
+      - key: DATABASE_URL # transaction pooler, port 6543
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET # only for projects still on the legacy HS256 secret
+        sync: false
+      - key: REDIS_URL # Upstash, rediss://...
+        sync: false
+      # --- LLM: Groq free first, OpenAI paid backup with a daily cap, then templates ---
+      - key: LLM_PROVIDERS
+        value: groq,openai,template
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL_FAST
+        value: openai/gpt-oss-20b
+      - key: GROQ_MODEL_MAIN
+        value: openai/gpt-oss-120b
+      - key: GROQ_REASONING_EFFORT
+        value: low
+      - key: GROQ_RPM_LIMIT
+        value: "30"
+      - key: GROQ_RPD_LIMIT
+        value: "1000"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL_FAST
+        value: gpt-5-nano
+      - key: OPENAI_MODEL_MAIN
+        value: gpt-5-nano
+      - key: OPENAI_REASONING_EFFORT
+        value: minimal
+      - key: OPENAI_RPD_LIMIT # also the daily spending cap
+        value: "500"
+      # --- embeddings: must match what the prod database was indexed with (D17) ---
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: EMBEDDING_DIM
+        value: "768"
+      - key: MAX_LLM_CALLS_PER_TURN
+        value: "2"
+      # --- ops ---
+      - key: CHAT_RETENTION_DAYS
+        value: "60"
+      - key: DATABASE_LIMIT_MB
+        value: "500"
+      - key: INTERNAL_JOBS_SECRET # long random string, the same as the GitHub secret
+        generateValue: true

@@ -28,7 +28,7 @@ apps/web/      Next.js App Router (TypeScript, Tailwind v4, tokens in styles/tok
 apps/api/      FastAPI service (app/, migrations/ Alembic, tests/)
 seed/lgu/      Institution data templates (filled in M2, verified facts only)
 eval/          Golden set (golden.jsonl) and runner (run.py)
-infra/         Dockerfile (API), docker-compose.yml (local), render.yaml (M6)
+infra/         Dockerfile (API), docker-compose.yml (local), (render.yaml is at the repo root)
 .github/       CI, manual migrate and jobs workflows
 docs/          PRD, architecture, design, memory, phases
 ```
@@ -96,6 +96,7 @@ Run from `apps/api` with `uv run python -m app.cli <command>` (`--help` on each)
 | `doc list [--status pending] [--category fees]` / `doc show ID` | Review documents and their text |
 | `doc approve ID [ID ...] [--verified YYYY-MM-DD]` | Approve, then chunk and embed (only approved content is used for answers) |
 | `reindex` | Re-chunk and re-embed all approved content |
+| `export FILE.zip` / `restore FILE.zip` | Back up every table (JSON + CSV); restore into a fresh, migrated database, then re-embed. See `docs/Deployment.md` Section 6 |
 | `user add EMAIL --name NAME --role staff\|admin [--office NAME] [--department NAME]` | Create a staff or admin account (Supabase account with email confirmed, plus the profile) |
 
 ### One-time website import (D1 note)
@@ -167,12 +168,15 @@ Templates: [`apps/api/.env.example`](apps/api/.env.example) and [`apps/web/.env.
 | `POST /api/feedback` | Thumbs up or down on an answer, with an optional reason and comment (CHAT-4) |
 | `GET /api/deadlines?program=` | Upcoming key dates for the deadlines card (CHAT-7) |
 | `GET /api/me`, `PUT /api/me/profile`, `DELETE /api/me/data` | Signed-in user: role and permissions, student profile, "Delete my data" (chats and profile details) |
-| `/api/admin/*` | Admin portal (Bearer token): `kb`, `documents` (+ `preview`), `approvals`, `review`, `unanswered`, `tables/{faculty,timetable,fees,offices,key-dates}`, `import/{timetable,faculty}`, `lookups`, `users`, `audit`, `metrics`, `settings` |
+| `/api/admin/*` | Admin portal (Bearer token): `kb`, `documents` (+ `preview`), `approvals`, `review`, `unanswered`, `tables/{faculty,timetable,fees,offices,key-dates}`, `import/{timetable,faculty}`, `lookups`, `users`, `audit`, `metrics`, `settings`, `export` (admin: zip of every table, JSON and CSV) |
+| `POST /internal/jobs/daily` | Daily maintenance (header `X-Internal-Jobs-Secret`, 404 without `INTERNAL_JOBS_SECRET`): retention purge, expiry counts, usage, database size alert at 80 %, keep-alive. Called by the `jobs` workflow |
 | `POST /api/auth/dev-login` | Laptop only (`DEV_AUTH`): sign in as a local account. 404 everywhere else |
 | `POST /api/voice/transcribe?lang=en\|ur` | Voice fallback for browsers without speech recognition: raw audio body (webm, ogg, mp4, aac, mp3, wav), 10 MB at most, transcribed in memory and never stored (VOI-1) |
 
 Students chat anonymously, rate-limited by IP, unless they have signed in through their profile; then the chat sends `auth` with their token and their conversations become readable only with that token. The WebSocket only accepts origins in `CORS_ORIGINS`. Without `REDIS_URL` the rate limit, session memory and response cache run in process.
 
-## Deployment (later)
+## Deployment
 
-Deployment to Vercel, Render and Supabase production is milestone **M6**. See `docs/Phases.md` (M6) and `docs/Architectural.md` Section 13. Until then, the `migrate` and `jobs` workflows only run on manual trigger and skip when their secrets are not set.
+Production runs on Vercel (web), Render free (API, `render.yaml` at the root), Supabase prod and Upstash. **Step by step, with every account and setting to create by hand, rollback, backups and restore, alerts and the load test: [`docs/Deployment.md`](docs/Deployment.md).**
+
+Workflows: `ci` (tests, image, security scan) on every pull request; on merge to `main`, `migrate` (when migrations change), Render and Vercel deploy, then `smoke` checks the public URLs; `jobs` runs daily. Each skips cleanly while its secrets are not set.

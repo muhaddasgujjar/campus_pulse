@@ -87,7 +87,7 @@ campus-pulse-ai/
 │     └─ tests/              # unit, integration, agent (fake LLM)
 ├─ seed/                     # lgu/*.csv|json|md  (institution-specific data)
 ├─ eval/                     # golden.jsonl, run.py
-└─ infra/                    # Dockerfile, render.yaml, docker-compose.yml (local), github-workflows/
+└─ infra/                    # Dockerfile, docker-compose.yml (local); render.yaml is at the root
 ```
 
 ## 5. Data Model (Supabase Postgres)
@@ -274,7 +274,7 @@ Server to client:
 | Chat | `GET /conversations/{id}/messages`, `POST /feedback` |
 | Voice (fallback only) | `POST /voice/transcribe?lang=en\|ur` (raw audio body with its Content-Type, processed in memory, returns `{transcript}`) |
 | Public | `GET /deadlines`, `GET /config` |
-| Admin | `/admin/kb`, `/admin/documents` (+ `/preview`), `/admin/tables/{faculty,timetable,fees,offices,key-dates}`, `/admin/import/{timetable,faculty}`, `/admin/approvals`, `/admin/review`, `/admin/unanswered`, `/admin/lookups`, `/admin/users` (uses the Supabase Admin API), `/admin/audit`, `/admin/metrics` (includes today's usage), `/admin/settings`. `/admin/export` comes in M6 |
+| Admin | `/admin/kb`, `/admin/documents` (+ `/preview`), `/admin/tables/{faculty,timetable,fees,offices,key-dates}`, `/admin/import/{timetable,faculty}`, `/admin/approvals`, `/admin/review`, `/admin/unanswered`, `/admin/lookups`, `/admin/users` (uses the Supabase Admin API), `/admin/audit`, `/admin/metrics` (includes today's usage), `/admin/settings`, `/admin/export` (zip of JSON and CSV, M6) |
 | Local only | `POST /auth/dev-login` (`DEV_AUTH`, refused outside `APP_ENV=local`/`test`) |
 | Internal jobs | `POST /internal/jobs/daily` (secret header, called by GitHub Actions): retention purge, expiry reminders, usage rollup, Supabase keep-alive |
 | Ops | `GET /healthz` (instant, no DB), `/readyz` (checks DB and Redis), `/metrics` |

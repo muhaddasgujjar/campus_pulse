@@ -1,0 +1,54 @@
+# Post-deploy smoke test (OPS-2): after a merge to main, wait for Render and Vercel to
+# deploy, then check the public URLs. A failure emails the repository owner (GitHub).
+# Requires the repository secrets API_BASE_URL (Render URL) and WEB_URL (Vercel URL).
+name: smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      WEB_URL: ${{ secrets.WEB_URL }}
+    steps:
+      - name: Check secrets
+        id: guard
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$WEB_URL" ]; then
+            echo "API_BASE_URL or WEB_URL secret is not set. Skipping." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Wait for the deploy (Render waits for the checks, then builds for about 5 minutes)
+        if: steps.guard.outputs.skip != 'true'
+        run: sleep 480
+      - name: API /readyz (database and Redis reachable)
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS --max-time 90 "$API_BASE_URL/readyz" | tee readyz.json; then
+              grep -q '"status":"ok"' readyz.json && exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$API_BASE_URL/readyz did not report ok"; exit 1
+      - name: Web pages load over HTTPS
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          for path in / /chat /admin; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$WEB_URL$path")
+            echo "$path $code" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$code" = "200" ] || exit 1
+          done
+      - name: Security headers are set
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          curl -sI "$WEB_URL/chat" | grep -qi "content-security-policy"
+          curl -sI "$API_BASE_URL/healthz" | grep -qi "strict-transport-security"
