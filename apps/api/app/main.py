@@ -21,7 +21,7 @@ from app.api import (
 from app.core.auth import TokenVerifier
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, get_logger
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from app.core.redis import create_redis
 from app.db.session import create_engine
 from app.services.chat import build_chat_services
@@ -76,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         )
+    app.add_middleware(SecurityHeadersMiddleware, production=settings.app_env == "prod")
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(health.router)
