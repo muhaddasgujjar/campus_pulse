@@ -62,6 +62,33 @@ jobs:
       - name: Pytest (unit, agent with FakeLLM, integration against pgvector)
         run: uv run pytest -v
 
+  security:
+    name: security (dependency audit, secrets scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # scan the whole history for secrets
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.23"
+          python-version: "3.12"
+      - name: Python dependencies (pip-audit, every locked package)
+        working-directory: apps/api
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --format requirements-txt > /tmp/requirements.txt
+          uvx pip-audit==2.10.1 -r /tmp/requirements.txt --no-deps --disable-pip --progress-spinner off
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Web dependencies shipped to users (npm audit, high and critical)
+        working-directory: apps/web
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secrets in git history (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 \
+            detect --source /repo --redact --no-banner
+
   api-image:
     name: api (docker build + /healthz)
     runs-on: ubuntu-latest
