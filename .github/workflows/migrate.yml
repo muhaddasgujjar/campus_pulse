@@ -1,14 +1,20 @@
-# Run Alembic migrations against a Supabase project (session pooler URL).
-# M1: manual trigger only. M6 makes this automatic on merge to main (add a `push` trigger
-# on main after CI passes). Requires the repository secret DATABASE_URL_MIGRATIONS.
+# Run Alembic migrations against the PROD Supabase project (session pooler URL, port 5432)
+# on every merge to main that changes a migration (OPS-2), or by hand.
+# Render deploys only after the checks on the commit pass (render.yaml autoDeployTrigger),
+# so this run finishes before the new API starts. Requires the secret DATABASE_URL_MIGRATIONS.
+# Migrations must stay backward compatible for one release (add columns, do not drop), so
+# a rollback of the API (docs/Deployment.md) still works against the new schema.
 name: migrate
 
 on:
   workflow_dispatch:
-  # M6: enable automatic migrations on merge to main.
-  # push:
-  #   branches: [main]
-  #   paths: ["apps/api/migrations/**"]
+  push:
+    branches: [main]
+    paths: ["apps/api/migrations/**"]
+
+concurrency:
+  group: migrate-prod
+  cancel-in-progress: false # never stop a migration half way
 
 permissions:
   contents: read

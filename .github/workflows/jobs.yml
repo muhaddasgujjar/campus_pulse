@@ -1,13 +1,15 @@
-# Daily maintenance jobs: retention purge, expiry reminders, usage rollup, Supabase
-# keep-alive (Architectural.md Section 13). The endpoint POST /internal/jobs/daily is
-# built in M6. M1: manual trigger only. Requires secrets API_BASE_URL and INTERNAL_JOBS_SECRET.
+# Daily maintenance (OPS-3, Architectural.md Section 13): retention purge, expiry reminders,
+# usage rollup, database size check, Supabase keep-alive. Calls POST /internal/jobs/daily.
+# Requires the repository secrets API_BASE_URL and INTERNAL_JOBS_SECRET.
+#
+# Alerts: when the API reports an alert (database at 80 % of the free 500 MB) or the call
+# fails, this job fails and GitHub emails the repository owner. No extra alert service.
 name: jobs
 
 on:
   workflow_dispatch:
-  # M6: enable the daily schedule (03:00 UTC = 08:00 PKT).
-  # schedule:
-  #   - cron: "0 3 * * *"
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC = 08:00 PKT
 
 permissions:
   contents: read
@@ -25,7 +27,19 @@ jobs:
             echo "API_BASE_URL or INTERNAL_JOBS_SECRET secret is not set. Skipping." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # Render free may be asleep: allow a long timeout for the cold start.
+          # Render free may be asleep: wake it first (cold start about a minute).
+          curl -sS --retry 5 --retry-delay 20 --retry-all-errors --max-time 90 "$API_BASE_URL/healthz" > /dev/null
           curl -fsS --retry 3 --retry-delay 20 --max-time 120 \
             -X POST "$API_BASE_URL/internal/jobs/daily" \
-            -H "X-Internal-Jobs-Secret: $INTERNAL_JOBS_SECRET"
+            -H "X-Internal-Jobs-Secret: $INTERNAL_JOBS_SECRET" > report.json
+          {
+            echo '### Daily jobs'
+            echo '```json'
+            jq . report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          alerts=$(jq -r '.alerts[]' report.json)
+          if [ -n "$alerts" ]; then
+            echo "::error::$alerts"
+            exit 1
+          fi

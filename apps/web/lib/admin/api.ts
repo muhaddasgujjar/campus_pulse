@@ -22,6 +22,7 @@ type Init = {
   body?: BodyInit;
   contentType?: string;
   query?: Record<string, string | number | boolean | null | undefined>;
+  blob?: boolean; // return the body as a Blob (file downloads)
 };
 
 function detail(body: unknown, status: number): string {
@@ -62,6 +63,10 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
     throw new ApiError(0, "Can't reach the server. It may be waking up; try again in a minute.");
   }
   if (response.status === 204) return undefined as T;
+  if (init.blob) {
+    if (!response.ok) throw new ApiError(response.status, detail(await response.json().catch(() => null), response.status));
+    return (await response.blob()) as T;
+  }
   const parsed: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, detail(parsed, response.status));
   return parsed as T;
@@ -346,4 +351,18 @@ export const adminApi = {
   settings: () => api<InstitutionSettings>("/api/admin/settings"),
   saveSettings: (body: InstitutionSettings) =>
     api<InstitutionSettings>("/api/admin/settings", { method: "PUT", json: body }),
+  /** Every table as a zip of JSON and CSV (OPS-4). Admin only; audited on the server. */
+  exportAll: () => api<Blob>("/api/admin/export", { blob: true }),
 };
+
+/** Save a Blob as a file through a temporary link (no new tab, nothing kept in memory). */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

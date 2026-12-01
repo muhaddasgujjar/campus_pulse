@@ -86,3 +86,19 @@ async def test_cors_rejects_other_origin(client: httpx.AsyncClient) -> None:
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
     )
     assert "access-control-allow-origin" not in response.headers
+
+
+async def test_security_headers_are_set(client: httpx.AsyncClient) -> None:
+    response = await client.get("/healthz")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert "content-security-policy" not in response.headers  # /docs works outside prod
+
+
+async def test_production_adds_csp_and_hsts_and_hides_docs() -> None:
+    async with running_client(create_app(make_settings(app_env="prod"))) as client:
+        response = await client.get("/healthz")
+        assert response.headers["content-security-policy"].startswith("default-src 'none'")
+        assert "max-age=" in response.headers["strict-transport-security"]
+        assert (await client.get("/docs")).status_code == 404

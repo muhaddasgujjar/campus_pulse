@@ -111,7 +111,16 @@ def data_block(results: list[ToolResult]) -> str:
         }
         for r in results
     ]
-    return "<data>\n" + json.dumps(payload, ensure_ascii=False, indent=1) + "\n</data>"
+    # Escape < and > as JSON < / >: text in an approved row that contains "</data>"
+    # must not close the data block and pass for instructions (rule 4).
+    body = json.dumps(payload, ensure_ascii=False, indent=1)
+    body = body.replace("<", "\\u003c").replace(">", "\\u003e")
+    return "<data>\n" + body + "\n</data>"
+
+
+def _no_tags(text: str) -> str:
+    """The question cannot close its own <question> tag (brackets become U+2039, U+203A)."""
+    return text.replace("<", "\u2039").replace(">", "\u203a")
 
 
 def composer_system(institution: str, today: date, language: str, voice: bool) -> str:
@@ -124,4 +133,4 @@ def composer_system(institution: str, today: date, language: str, voice: bool) -
 
 
 def composer_prompt(query: str, results: list[ToolResult]) -> str:
-    return f"{data_block(results)}\n\n<question>\n{query}\n</question>"
+    return f"{data_block(results)}\n\n<question>\n{_no_tags(query)}\n</question>"

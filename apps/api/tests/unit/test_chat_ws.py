@@ -102,3 +102,25 @@ def test_messages_over_the_rate_limit_are_refused() -> None:
         ws.send_json({"type": "user_message", "text": "hello"})
         error = ws.receive_json()
         assert error["code"] == "rate_limited" and error["retry_after"] > 0
+
+
+DEAD_DB = "postgresql://postgres:x@127.0.0.1:1/none"  # refuses at once, no network needed
+
+
+def test_a_paused_or_unreachable_database_gives_a_clear_error_not_a_crash() -> None:
+    """Supabase paused (OPS-5): the chat says the assistant is unavailable and stays up."""
+    with client(database_url=DEAD_DB, cors_origins="http://localhost:3000") as http:
+        with http.websocket_connect("/ws/chat", headers=ORIGIN) as ws:
+            ws.send_json({"type": "user_message", "text": "What are the fees for BSCS?"})
+            event = ws.receive_json()
+            assert event["type"] == "error" and event["code"] == "unavailable"
+            ws.send_json({"type": "ping"})
+            assert ws.receive_json() == {"type": "pong"}  # the socket survives
+        assert http.get("/healthz").status_code == 200  # Render does not restart-loop
+        ready = http.get("/readyz")
+        assert ready.status_code == 503 and ready.json()["checks"]["database"] == "error"
+        # REST: a 503 the browser can read (CORS headers present), not a bare 500
+        history = http.get(f"/api/conversations/{uuid.uuid4()}/messages", headers=ORIGIN)
+        assert history.status_code == 503, history.text
+        assert "unavailable" in history.json()["detail"]
+        assert history.headers["access-control-allow-origin"] == "http://localhost:3000"
