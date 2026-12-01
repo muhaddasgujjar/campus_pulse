@@ -83,17 +83,44 @@ async def test_fee_answer_matches_the_table_with_no_llm(
     assert result.sources and "last verified Mon, 5 Oct 2026" in result.answer
 
 
-async def test_rules_answer_exact_data_with_no_llm_call_even_with_an_llm(
+async def test_rules_plan_exact_data_and_the_llm_only_writes_the_answer(
     db_session: AsyncSession, embedder: FakeEmbedder
 ) -> None:
-    """Rules first (D3, D15): a fee question the rules can route never reaches the LLM, so
-    an LLM planner cannot send it to document search instead of the fee table."""
-    llm = FakeLLM([plan_json(intent="knowledge", retrieval_query="BBA fee structure")])
+    """Rules first (D3, D15): a fee question the rules can route is never planned by the LLM,
+    so it cannot be sent to document search. The LLM only words the answer (1 call)."""
+    llm = FakeLLM(
+        [
+            "Sure! For **BBA** (FY 2026-27), tuition is **Rs 7,392 per credit hour**.\n"
+            "Want the Admission Office contacts too?"
+        ]
+    )
     result = await ask(db_session, embedder, "What is the BBA fee?", llm=llm)
+    assert (result.mode, result.planned_by, result.tool_used) == ("llm", "rules", "get_fee")
+    assert [tier for tier, *_ in llm.calls] == ["main"]  # compose only, no plan call
+    assert result.llm_calls == 1
+    assert result.answer.startswith("Sure! For **BBA**")
+
+
+async def test_exact_data_uses_templates_when_llm_compose_is_off(
+    db_session: AsyncSession, embedder: FakeEmbedder
+) -> None:
+    """LLM_COMPOSE_EXACT=false keeps the old zero-cost behaviour (D15 before 2026-12-01)."""
+    llm = FakeLLM(["should not be used"])
+    result = await ask(
+        db_session, embedder, "What is the BBA fee?", llm=llm, llm_compose_exact=False
+    )
     assert (result.mode, result.planned_by, result.tool_used) == ("template", "rules", "get_fee")
-    assert llm.calls == []  # no plan call, template answer
+    assert llm.calls == []
     assert "Rs 7,392 per credit hour" in result.answer
     assert "admission fee" not in result.answer  # not in the source, never invented
+
+
+async def test_numbered_list_markers_are_not_invented_numbers(
+    db_session: AsyncSession, embedder: FakeEmbedder
+) -> None:
+    llm = FakeLLM(["Here you go:\n1. **Rs 7,392 per credit hour** for BBA (FY 2026-27)"])
+    result = await ask(db_session, embedder, "What is the BBA fee?", llm=llm)
+    assert result.mode == "llm"  # the post-check accepted it
 
 
 async def test_passed_deadline_is_described_as_passed(
@@ -121,6 +148,28 @@ async def test_office_hours_without_an_office_name_list_every_office(
     assert "Admission Office" in result.answer and "Exam Office" in result.answer
     assert "08:00 to 16:00" in result.answer
     assert embedder.calls == 0  # answered from the table, no retrieval
+
+
+async def test_a_guessed_category_from_the_planner_does_not_hide_the_answer(
+    db_session: AsyncSession, embedder: FakeEmbedder
+) -> None:
+    """Live test 2026-12-01: the LLM planner sent category="eligibility"; the exact-match
+    filter found nothing and the student got a fallback. The agent ignores the guess."""
+    llm = FakeLLM(
+        [
+            plan_json(
+                intent="knowledge",
+                retrieval_query="Who can apply for Computer Science programs?",
+                category="eligibility",
+            ),
+            "Sure! According to the Admission Policy, F.A and I.Com students are not eligible.",
+        ]
+    )
+    result = await ask(
+        db_session, embedder, "Who can apply for Computer Science programs?", llm=llm
+    )
+    assert result.planned_by == "llm"
+    assert not result.fallback and result.tool_used == "search_knowledge"
 
 
 async def test_hours_of_something_that_is_not_an_office_come_from_the_knowledge_base(

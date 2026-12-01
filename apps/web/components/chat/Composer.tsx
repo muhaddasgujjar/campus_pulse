@@ -139,7 +139,7 @@ export function Composer({
               grow(event.target);
             }}
             onKeyDown={onKeyDown}
-            className="min-h-11 flex-1 resize-none rounded-(--radius-lg) border border-border bg-surface-2 px-4 py-2.5 text-base leading-6 text-text placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-70"
+            className="min-h-12 flex-1 resize-none rounded-(--radius-md) border border-border bg-bg px-4 py-3 text-base leading-6 text-text outline-none placeholder:text-muted focus:border-primary focus:ring-3 focus:ring-primary/12 disabled:cursor-not-allowed disabled:opacity-70"
           />
           {showMic ? (
             <button
@@ -150,7 +150,7 @@ export function Composer({
                 setRecording(true);
               }}
               aria-label="Record a voice message"
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-pill) border border-accent text-accent hover:bg-surface-teal disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-(--radius-md) bg-primary text-gold transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -159,7 +159,7 @@ export function Composer({
               type="submit"
               disabled={!canSend}
               aria-label="Send"
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-pill) bg-primary text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-(--radius-md) bg-primary text-gold transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SendHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -180,7 +180,7 @@ export function Composer({
           {text.length} / {MAX_MESSAGE_CHARS}
         </p>
       )}
-      <p className="mt-2 text-xs text-muted">{disclaimer}</p>
+      <p className="mt-2 text-center text-xs text-muted">{disclaimer}</p>
       {permissionHelp && (
         <Sheet title="Allow microphone access" onClose={() => setPermissionHelp(false)}>
           <div className="flex flex-col gap-3 text-sm">

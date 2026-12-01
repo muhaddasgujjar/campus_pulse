@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     embedding_model: str | None = None
     embedding_dim: int = Field(default=768, gt=0)  # D17: vector(768)
     max_llm_calls_per_turn: int = Field(default=2, ge=0, le=2)  # COST-2
+    # D15 (amended 2026-12-01): the LLM writes exact-data answers too (fees, offices, dates),
+    # in a friendly tone. Templates stay as the fallback. False = templates, 0 LLM calls.
+    llm_compose_exact: bool = True
     embedding_batch_size: int = Field(default=16, ge=1, le=100)
     llm_timeout_seconds: float = Field(default=25, gt=0)
 

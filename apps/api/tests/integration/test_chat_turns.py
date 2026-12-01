@@ -149,15 +149,21 @@ async def test_follow_ups_reach_the_planner_with_history_and_skip_the_cache(
     db_session: AsyncSession, seeded: FakeEmbedder
 ) -> None:
     bba = {"intent": "structured", "tool": "get_fee", "args": {"program_group": "BBA"}}
-    llm = FakeLLM([json.dumps(bba)])
+    llm = FakeLLM(
+        [
+            "Sure! BSCS tuition is **Rs 7,744 per credit hour** (FY 2026-27).",
+            json.dumps(bba),
+            "For BBA it is **Rs 7,392 per credit hour** (FY 2026-27).",
+        ]
+    )
     services = make_services(db_session, seeded, llm)
-    first = await turn(services, "What are the fees for BSCS?")  # template: 0 LLM calls
+    first = await turn(services, "What are the fees for BSCS?")  # rules plan, LLM words it
     conversation_id = uuid.UUID(first.of("ack")[0]["conversation_id"])
     follow_up = await turn(services, "And for BBA?", conversation_id)
-    # The first turn is exact data, answered by rules with no LLM call; the follow-up needs
-    # the history, so the LLM plans it.
-    assert len(llm.calls) >= 1
-    planner_prompt = llm.calls[0][1]
+    # The first turn is exact data: planned by rules (no plan call), only composed. The
+    # follow-up needs the history, so the LLM plans it.
+    assert [tier for tier, _ in llm.calls] == ["main", "fast", "main"]
+    planner_prompt = llm.calls[1][1]
     assert "<history>" in planner_prompt and "What are the fees for BSCS?" in planner_prompt
     assert "Rs 7,392 per credit hour" in follow_up.text()
     again = await turn(services, "And for BBA?", conversation_id)

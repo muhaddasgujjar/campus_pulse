@@ -7,7 +7,7 @@ import { accountApi, type ProfileInput } from "@/lib/account";
 import { getAccessToken, signInStudent, signOut } from "@/lib/auth";
 
 const CONTROL =
-  "min-h-11 w-full rounded-(--radius-sm) border border-border bg-surface-2 px-3 text-sm text-text focus:border-border-teal";
+  "min-h-11 w-full rounded-(--radius-sm) border border-border bg-surface-2 px-3 text-sm text-text focus:border-border-strong";
 
 const EMPTY: ProfileInput = { program: null, semester: null, section: null, language_pref: null };
 

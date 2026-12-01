@@ -29,11 +29,13 @@ def test_rule_1_only_tool_results_and_no_answer_signal() -> None:
     assert "NO_ANSWER" in text
 
 
-def test_rule_2_cite_sources_last_verified_and_fiscal_year() -> None:
-    text = _system()
-    assert "Cite the source title and office" in text
-    assert "last verified date" in text
+def test_rule_2_no_new_numbers_and_fees_with_fiscal_year() -> None:
+    text = " ".join(_system().split())
+    assert "Never write a number" in text
+    assert "Do not add up, multiply or estimate totals" in text
     assert "fiscal year" in text
+    # the badge and chips show the source, so the text does not repeat it
+    assert "Never mention where the data came from" in text
 
 
 def test_rule_3_today_is_injected_and_past_dates_flagged() -> None:
@@ -51,8 +53,8 @@ def test_rule_5_language_and_voice_style() -> None:
     assert "(Urdu (Urdu script))" in _system("ur")
     assert "voice reply" not in _system()
     voice = _system(voice=True)
-    assert "2 to 4 short sentences" in voice
-    assert "no markdown" in voice
+    assert "2 to 4 short spoken sentences" in voice
+    assert "No markdown" in voice
     assert "no URLs" in voice
 
 
@@ -108,8 +110,14 @@ def test_planner_routes_table_data_to_tools_and_campus_questions_to_knowledge() 
     assert "A question about the campus or its services is never out_of_scope" in text
 
 
-def test_composer_asks_for_plain_text_without_markdown() -> None:
-    assert "Write plain text only: no markdown" in " ".join(_system().split())
+def test_composer_asks_for_a_friendly_tone_with_light_formatting() -> None:
+    """D15 amended 2026-12-01: friendly, ChatGPT-like answers; bold and bullets only."""
+    text = " ".join(_system().split())
+    assert "warm, clear and to the point" in text
+    assert "Never bold a whole sentence" in text
+    assert "No headings, tables, numbered lists, links or emojis" in text
+    assert "Never say you are an AI" in text
+    assert "It must not name any program, qualification, number or fact" in text
 
 
 def test_composer_forbids_reasons_the_data_does_not_state() -> None:
@@ -140,3 +148,14 @@ def test_rule_4_the_question_cannot_close_its_tag() -> None:
     )
     assert prompt.count("</question>") == 1 and prompt.endswith("</question>")
     assert prompt.count("<data>") == 1
+
+
+def test_data_block_writes_dates_with_their_weekday_and_whole_amounts() -> None:
+    """The model copied wrong weekdays and "Rs 17,500.00" in testing (2026-12-01)."""
+    from datetime import date
+    from decimal import Decimal
+
+    rows = [{"date": date(2026, 10, 2), "fee": Decimal("17500.00"), "rate": 7744.0, "x": 1.5}]
+    block = data_block([ToolResult("get_key_dates", rows, [], None)])
+    assert '"date": "Fri, 2 Oct 2026"' in block
+    assert '"fee": "17,500"' in block and '"rate": "7,744"' in block and '"x": 1.5' in block

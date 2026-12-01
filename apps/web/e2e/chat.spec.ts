@@ -12,9 +12,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("welcome page leads to the chat with starter questions", async ({ page }) => {
+test("home page leads to the chat with starter questions", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Start chat" }).click();
+  await page.getByRole("link", { name: "Start a chat" }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByText("Online")).toBeVisible();
   await expect(page.getByRole("list", { name: "Starter questions" })).toBeVisible();
@@ -64,4 +64,21 @@ test("the conversation survives a reload and accepts feedback", async ({ page })
   await page.goto("/chat", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("Exam office phone number?")).toBeVisible();
   await expect(page.getByRole("link", { name: "042-37181828" })).toBeVisible();
+});
+
+test("a question typed on the home page is asked in the chat", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Ask a question").fill("What are the fees for BSCS?");
+  await page.getByRole("button", { name: /Ask Campus Pulse/ }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByText(/Rs 7,744 per credit hour/)).toBeVisible();
+});
+
+test("contact page lists offices from the API and accepts a missing question", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(page.getByRole("heading", { name: "Admission Office" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Call 042-37181828" })).toBeVisible();
+  await page.getByLabel("Your question").fill("Is there a hostel for girls?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(page.getByText(/Staff will see your question/)).toBeVisible();
 });

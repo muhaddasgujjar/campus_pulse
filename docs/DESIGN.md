@@ -1,71 +1,55 @@
 # Campus Pulse AI: Design Guide
 
-Companion to `PRD.md`. This file defines how the product looks and feels so that Figma frames and code match. The visual identity continues the approved proposal deck (dark slate surfaces, teal accents, Montserrat, rounded cards, graduation-cap mark).
+Companion to `PRD.md`. This file defines how the product looks and feels so that Figma frames and code match. The visual identity (redesigned 2026-12-01) is green, gold and cream with serif display headings and the graduation-cap mark; see Section 2.
 
 ## 1. Design Principles
 
 1. **Familiar first:** the chat should feel like WhatsApp. Nobody should need instructions.
 2. **Trust is visible:** sources, "Verified by" badges and dates are part of every answer, not hidden.
-3. **Fast and alive:** streaming text, subtle status messages and quick replies so it never feels slow or boring.
+3. **Fast and alive:** streaming text, subtle status messages and a follow-up question inside each answer so it never feels slow or boring.
 4. **Honest:** a clear "I don't know" state with the right contact is a designed feature.
-5. **Calm:** dark teal surfaces, generous spacing, restrained motion.
+5. **Calm:** cream surfaces with green and gold accents, generous spacing, restrained motion.
 6. **Works on a phone:** mobile first. Most students and freshers will use it on phones.
 
 ## 2. Visual Identity
 
-Values are approximate, taken from the proposal deck. Sample exact colors from the deck in Figma and update `tokens.css` once.
+**Redesigned 2026-12-01 (D9 amended by the user).** Green, gold and cream, light theme only. Layout ideas (serif display headings, mono labels, faint grid, soft cards, dark bands) follow the user's Axiom project; content and animations are Campus Pulse's own. `apps/web/styles/tokens.css` is the source of truth; names below match it.
 
-### 2.1 Color tokens (dark theme is default)
-```css
-:root {
-  /* surfaces */
-  --bg:            #1C2127;   /* app background */
-  --surface-1:     #252C33;   /* cards, bot bubble */
-  --surface-2:     #2E363E;   /* inputs, raised cards */
-  --surface-teal:  #1B3338;   /* highlighted cards, banners */
-  --border:        #343C44;
-  --border-teal:   #2A5C63;
+### 2.1 Color tokens
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | #F8F9F6 (cream) | Page background |
+| `--surface-1` | #FFFFFF | Cards, bot bubble |
+| `--surface-2` | #F1F4EF | Inputs, chips, soft sections |
+| `--surface-tint` | #E8F5EC (light green) | Verified badges, fallback card |
+| `--border` / `--border-strong` | #DDE5DE / #C9DCCD | Lines |
+| `--primary` | #0B3D2E (primary green) | Buttons, user bubble, brand mark, dark bands |
+| `--surface-deep` | #072A20 | Closing band, hover on primary |
+| `--gold` | #D4AF37 | Decoration, gold buttons, text **on green only** |
+| `--secondary` | #6B8F71 | Icons and decoration only |
+| `--text` | #1F2937 | Body text |
+| `--text-muted` / `--label` | #4B5563 / #4E6B54 | Secondary text / small mono labels |
+| `--accent` | #1E5A3C | Links and highlights on light surfaces |
+| `--success` / `--warning` / `--danger` | #1E7B4F / #8A5A00 / #B42318 | Status text (each has a `-tint` background) |
 
-  /* brand */
-  --primary:       #17A8B4;   /* buttons, active states (use DARK text on it) */
-  --primary-hover: #1CBAC7;
-  --accent:        #4FD0D6;   /* links, labels, highlights */
-  --user-bubble:   #1F5961;   /* user message (white text) */
+**Contrast rules:** gold on cream is about 2:1, so gold is never text on a light surface. Secondary green is about 3.6:1, so it is never small text (use `--label`). Cream on primary green is about 12:1; gold on primary green is about 5.9:1.
 
-  /* text */
-  --text:          #F2F6F7;
-  --text-muted:    #9AA5AD;
-  --text-on-primary: #0B1418;
-
-  /* status */
-  --success:       #3DD68C;
-  --warning:       #F5B84B;
-  --danger:        #F0616D;
-  --info:          var(--accent);
-
-  /* shape and depth */
-  --radius-sm: 8px;  --radius-md: 14px;  --radius-lg: 20px;  --radius-pill: 999px;
-  --glow-teal: 0 0 24px rgba(79, 208, 214, 0.25);
-}
-```
-**Contrast rule:** white text on `--primary` fails WCAG AA (about 2.9:1). Always use `--text-on-primary` on teal fills. White on `--user-bubble` passes (about 7.9:1).
-
-### 2.2 Light theme (optional, Should)
-Provide the same token names with light values (`--bg: #F4F8F9`, `--surface-1: #FFFFFF`, `--text: #12202A`, `--primary: #0E8A95`). Respect `prefers-color-scheme`, with a manual toggle.
+### 2.2 Themes
+Light only. A dark theme would be a second token set under `[data-theme="dark"]` (not built).
 
 ### 2.3 Typography
-- **Latin:** Montserrat (400, 500, 600, 700). Fallback `system-ui, sans-serif`.
-- **Urdu:** Noto Nastaliq Urdu for message text, Noto Sans Arabic for UI labels. Use larger line height (1.9) for Nastaliq.
-- **Scale:** 12 (meta), 14 (secondary), 16 (body and messages), 18 (section titles), 24 (page titles), 32 (hero).
-- Messages are 16 px minimum. Never go below 12 px.
+- **Display:** Instrument Serif 400 (headings, card titles, the greeting), tight tracking (-0.04em on large sizes).
+- **Body:** DM Sans 400 to 700. **Labels:** DM Mono, 10 to 11 px, uppercase, 0.2em tracking, with a small gold diamond.
+- **Urdu:** Noto Nastaliq Urdu for right-to-left text (`:dir(rtl)`), line height 1.9.
+- Messages are 15 to 16 px. Never below 10 px for labels, 12 px for anything read as text.
 
 ### 2.4 Iconography and imagery
-- Icon set: Lucide, 1.75 px stroke, 20 px default.
-- Brand mark: teal graduation cap inside a white circle with a soft teal glow (as in the deck). Use it as the bot avatar and app icon.
-- Optional decorative element: concentric teal rings with a small orbiting dot, used only on the welcome screen and loading states.
+- Icon set: Lucide, 1.6 to 1.8 px stroke.
+- Brand mark: gold graduation cap on primary green (round in the chat, rounded square as the site logo). A slowly rotating text seal ("CAMPUS PULSE AI · VERIFIED ANSWERS · LGU") frames it on the closing band and the sign-in panel.
+- Background: a faint 32 px grid, faded at the edges; on dark bands the grid lines are gold at low opacity.
 
 ### 2.5 Elevation and effects
-Flat cards with 1 px borders. Use `--glow-teal` only for the brand mark and the active mic button. No heavy shadows.
+White cards with 1 px borders and a soft green shadow on hover. `--glow` (gold) only for the brand mark, the admin role card and the travelling dot.
 
 ## 3. Layout
 
@@ -98,7 +82,6 @@ Flat cards with 1 px borders. Use `--glow-teal` only for the brand mark and the 
 │                    ┌───────────────────┐ │  user bubble
 │                    │ And semester 2?   │ │
 │                    └───────────────────┘ │
-│  [Admission steps] [Timetable] [Contacts]│  quick replies
 ├──────────────────────────────────────────┤
 │ [ Type a message…            ] [mic/send]│  composer
 │ Answers are based on information verified│  disclaimer (12 px, muted)
@@ -119,8 +102,8 @@ Flat cards with 1 px borders. Use `--glow-teal` only for the brand mark and the 
 | **Source chip** | Pill, `--surface-2`, accent text, icon (file or office), title. Opens a bottom sheet with title, office, last verified date, and link |
 | **Verified badge** | Small check icon, "Verified by <office> · <date>", success color. If expired: warning color, "May be outdated · last verified <date>" |
 | **Passed-date notice** | Inline warning row: "This date has passed. Please confirm with <office>." |
-| **Fallback card** | `--surface-teal` card: "I don't have verified information on this." plus office name, phone buttons (tap to call), email, and "Tell us what you were looking for" |
-| **Quick replies** | Horizontal scroll chips below the last bot message, max 4 |
+| **Fallback card** | `--surface-tint` (light green) card: "I don't have verified information on this." plus office name, phone buttons (tap to call), email, and "Tell us what you were looking for" |
+| **Quick replies** | Removed 2026-12-01 (user): no chips under answers; each answer ends with a follow-up question instead. Starter questions stay on the empty chat |
 | **Deadline card** | Collapsible card with up to 3 upcoming dates, color-coded: danger under 3 days, warning under 14 days |
 | **Composer** | Rounded input, grows to 5 lines, mic button when empty, send button when text exists, attach not needed in MVP |
 | **Voice note bubble** | Waveform, duration, play and pause, transcript shown under it (collapsible) |
@@ -132,7 +115,7 @@ Flat cards with 1 px borders. Use `--glow-teal` only for the brand mark and the 
 
 ### 5.1 Voice message (WhatsApp-style)
 1. **Idle:** mic button in the composer (accent outline).
-2. **Recording** (hold or tap): the composer turns into a recording bar: red dot, timer, live waveform, "slide to cancel", lock icon to keep recording hands-free. Active mic uses `--glow-teal`.
+2. **Recording** (hold or tap): the composer turns into a recording bar: red dot, timer, live waveform, "slide to cancel", lock icon to keep recording hands-free. Active mic uses `--glow`.
 3. **Sending:** voice bubble appears with a waveform and "Transcribing…".
 4. **Transcript:** shown under the bubble, editable via "Edit and resend".
 5. **Reply:** bot text streams in. A "Listen" button plays the spoken version (TTS) with a progress bar.
@@ -141,7 +124,7 @@ Browser support: Chrome, Edge and Android Chrome show a live transcript while re
 
 ### 5.2 Live mode (hands-free)
 - Full-screen overlay launched from a headset icon in the header.
-- Center: the brand mark with concentric rings that **pulse with the voice level** (listening = teal, thinking = slow rotation of the orbiting dot, speaking = rings expand with the audio).
+- Center: the brand mark with concentric rings that **pulse with the voice level** (listening = green, thinking = slow rotation of the orbiting dot, speaking = rings expand with the audio).
 - Captions below in 2 lines (what you said, what the agent says).
 - Controls: mute, end call, switch to text. Tap anywhere to interrupt the agent.
 - Live mode needs speech recognition support. In unsupported browsers show "Live mode works in Chrome and Edge" and keep the headset icon disabled.
@@ -150,11 +133,13 @@ Browser support: Chrome, Edge and Android Chrome show a live transcript while re
 ## 6. Screens
 
 ### 6.1 Public
-1. **Welcome:** brand mark with rings, "Hi, I'm Campus Pulse. Ask me anything about LGU.", language toggle (English, اردو), primary button "Start chat", secondary "Continue as student" (profile setup), 4 starter chips.
-2. **Chat:** as in Section 3.2.
-3. **Student profile (sheet):** program (searchable select), semester, section, language. "Why we ask" note: used only to personalise timetable and fee answers. "Delete my data" link.
-4. **Source sheet:** bottom sheet on source tap.
-5. **Offline and error states:** see Section 8.
+1. **Home (`/`):** sticky header; hero with a rolling word ("Your *fee* questions, answered with proof.") and an ask box that opens the chat with the question (`/chat?q=`); measured scores that count up; "What students ask" stacked card deck (pausable) that shows each question and *where* its answer comes from; "No source, no answer" four steps; services bento; roles band (RBAC) on dark green; faculty ribbon; FAQ; closing band with the seal. **No LGU facts in page code**: fees, phones and dates appear only through the API.
+2. **Services (`/services`):** students / staff tabs with service cards, voice band.
+3. **Contact (`/contact`):** office cards from `GET /api/offices` (tap to call), campus card, "Didn't find your answer?" form (`POST /api/missing-question`, goes to the unanswered queue).
+4. **Sign in (`/signin`, `/admin`):** student tab (continue as guest, or save a profile in the chat) and staff tab (email and password) beside the role matrix on dark green.
+5. **Chat (`/chat`):** Section 3.2. Desktop adds a dark-green side rail (brand, this chat, site links, staff sign in) and, on wide screens, a details panel (deadlines, where the last answer came from, office contacts link).
+6. **Student profile (sheet):** program, semester, section, language. "Delete my data". Opens directly with `/chat?profile=1`.
+7. **Source sheet**, **offline and error states:** Section 8.
 
 ### 6.2 Admin portal (desktop first)
 Layout: left sidebar (Dashboard, Content, Approvals, Unanswered, Users, Audit, Settings), top bar with search and profile, content area.
@@ -177,7 +162,8 @@ Tables are dense but readable (row height 48 px, zebra off, hover highlight). De
 
 - Durations: 150 ms (hover, press), 250 ms (sheets, cards), 400 ms (page transitions, ring pulses).
 - Easing: `cubic-bezier(0.2, 0.8, 0.2, 1)`.
-- Allowed: bubble fade-and-rise on arrival, caret blink, waveform, ring pulse, skeleton shimmer.
+- Allowed: bubble fade-and-rise on arrival, caret blink, waveform, ring pulse, skeleton shimmer, status-text shimmer, slowly panning grid behind the chat.
+- Website only: rolling headline word with a drawn gold underline, count-up scores, stacked card deck (auto-advance with a pause button, WCAG 2.2.2), scroll reveal, travelling dot on the steps line, card lift on hover, slowly orbiting dots and seal.
 - Not allowed: bouncing, full-screen animations during answers, autoplaying sound.
 - Respect `prefers-reduced-motion`: disable ring pulses and rise animations, keep instant state changes.
 

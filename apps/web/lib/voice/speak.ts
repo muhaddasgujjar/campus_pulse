@@ -4,7 +4,7 @@
  * and is spoken sentence by sentence (Chrome cuts long utterances, and progress is per piece).
  */
 
-import { answerParts } from "@/lib/chat/format";
+import { answerParts, stripMarkdown } from "@/lib/chat/format";
 import type { SpeechLang } from "@/lib/voice/support";
 import { urduToDevanagari } from "@/lib/voice/urdu";
 
@@ -23,11 +23,10 @@ export function speechLangOf(text: string): SpeechLang {
 /** What "Listen" reads: the answer without its source line, URLs, markdown or symbols. */
 export function spokenText(text: string, hasSources: boolean, lang: SpeechLang = speechLangOf(text)): string {
   const { body, passedNotices } = answerParts(text, hasSources);
-  let spoken = [body, ...passedNotices]
-    .join("\n")
+  let spoken = stripMarkdown([body, ...passedNotices].join("\n"))
     .split("\n")
     .filter((line) => !/^\s*\(?\s*(Source|ماخذ)\s*:/.test(line))
-    .map((line) => line.replace(/^\s*[-•]\s+/, "").trim())
+    .map((line) => line.replace(/^\s*(?:[-•*]|\d{1,2}[.)])\s+/, "").trim())
     .filter(Boolean)
     .join(". ")
     // source notes in brackets inside a line: "(ماخذ: Fee Structure, ...)"

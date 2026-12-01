@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { answerParts, formatDate, linkify, stripMarkdown, verifiedBadge } from "@/lib/chat/format";
+import {
+  answerBlocks,
+  answerParts,
+  formatDate,
+  inlineRuns,
+  linkify,
+  stripMarkdown,
+  verifiedBadge,
+} from "@/lib/chat/format";
 import { parseServerEvent, type Source } from "@/lib/chat/protocol";
 
 const source = (patch: Partial<Source> = {}): Source => ({
@@ -100,7 +108,37 @@ describe("stripMarkdown", () => {
     );
   });
 
-  it("is applied before the answer is shown", () => {
-    expect(answerParts("**Rs 1,000** per credit hour", false).body).toBe("Rs 1,000 per credit hour");
+  it("is not applied to shown answers any more: bold stays, headings go", () => {
+    expect(answerParts("## Fees\n**Rs 1,000** per credit hour", false).body).toBe(
+      "Fees\n**Rs 1,000** per credit hour",
+    );
+    expect(answerParts("__Rs 1,000__ each", false).body).toBe("**Rs 1,000** each");
+  });
+});
+
+describe("answerBlocks", () => {
+  it("splits paragraphs and bullet or numbered lists", () => {
+    const text = "Sure! Here are the fees:\n- Tuition: Rs 1\n* Admission: Rs 2\n\nWant more?\n1. one\n2) two";
+    expect(answerBlocks(text)).toEqual([
+      { kind: "paragraph", text: "Sure! Here are the fees:" },
+      { kind: "list", ordered: false, items: ["Tuition: Rs 1", "Admission: Rs 2"] },
+      { kind: "paragraph", text: "Want more?" },
+      { kind: "list", ordered: true, items: ["one", "two"] },
+    ]);
+  });
+
+  it("keeps single line breaks inside a paragraph", () => {
+    expect(answerBlocks("Line one\nLine two")).toEqual([{ kind: "paragraph", text: "Line one\nLine two" }]);
+  });
+});
+
+describe("inlineRuns", () => {
+  it("finds bold runs and leaves unpaired markers as text", () => {
+    expect(inlineRuns("Tuition is **Rs 7** per hour")).toEqual([
+      { bold: false, text: "Tuition is " },
+      { bold: true, text: "Rs 7" },
+      { bold: false, text: " per hour" },
+    ]);
+    expect(inlineRuns("2 ** 3")).toEqual([{ bold: false, text: "2 ** 3" }]);
   });
 });

@@ -119,11 +119,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col md:flex-row">
         <nav
           aria-label="Admin"
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface-1 p-2 md:w-60 md:flex-col md:border-e md:border-b-0 md:p-4"
+          className="flex shrink-0 gap-1 overflow-x-auto bg-surface-dark p-2 text-on-dark md:w-60 md:flex-col md:p-4"
         >
           <div className="mb-4 hidden items-center gap-2 px-2 md:flex">
-            <BrandMark size={32} />
-            <span className="font-semibold">Campus Pulse</span>
+            <BrandMark size={32} shape="square" className="border border-gold" />
+            <span className="font-serif text-xl">Campus Pulse</span>
           </div>
           {NAV.filter((item) => can(item.permission)).map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -133,7 +133,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 shrink-0 items-center gap-3 rounded-(--radius-sm) px-3 text-sm ${
-                  active ? "bg-surface-teal font-semibold text-accent" : "text-text hover:bg-surface-2"
+                  active ? "border-s-2 border-gold bg-surface-dark-2 font-semibold text-on-dark" : "text-on-dark-muted hover:bg-surface-dark-2 hover:text-on-dark"
                 }`}
               >
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -143,7 +143,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-end gap-3 border-b border-border px-4 py-2 md:px-8">
+          <header className="flex items-center justify-end gap-3 border-b border-border bg-surface-1 px-4 py-2 md:px-8">
             <div className="text-end text-sm">
               <p className="font-medium">{me.full_name ?? me.email}</p>
               <p className="text-xs text-muted">

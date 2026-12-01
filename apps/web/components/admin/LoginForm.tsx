@@ -8,7 +8,7 @@ import { getAccessToken, signInStaff } from "@/lib/auth";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 const CONTROL =
-  "min-h-11 rounded-(--radius-sm) border border-border bg-surface-2 px-3 text-text focus:border-border-teal";
+  "min-h-12 rounded-(--radius-sm) border border-border bg-surface-1 px-3.5 text-text outline-none focus:border-primary focus:ring-3 focus:ring-primary/15";
 
 /** Staff sign in (DESIGN.md 6.2.1): email and password, error text inline. */
 export function LoginForm() {
@@ -92,7 +92,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={busy || !email}
-        className="min-h-11 rounded-(--radius-sm) bg-primary font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-12.5 rounded-(--radius-md) bg-primary font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>

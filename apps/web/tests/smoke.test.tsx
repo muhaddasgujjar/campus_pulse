@@ -1,15 +1,52 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import WelcomePage from "@/app/page";
+import HomePage from "@/app/page";
 import { wakeApi } from "@/lib/wake";
+import { routerMock } from "./setup";
 
-describe("welcome page", () => {
-  it("renders the product name, greeting and a Start chat link to /chat", () => {
-    render(<WelcomePage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Campus Pulse AI" })).toBeInTheDocument();
+describe("home page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders the headline, the greeting and links into the chat", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(<HomePage />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Your campus questions, answered with proof." }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Ask me anything about LGU/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start chat" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Start a chat" })).toHaveAttribute("href", "/chat");
+  });
+
+  it("opens the chat with the question typed in the hero", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(<HomePage />);
+    fireEvent.change(screen.getByLabelText("Ask a question"), { target: { value: "Is there a hostel?" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ask Campus Pulse/ }));
+    expect(routerMock.push).toHaveBeenCalledWith("/chat?q=Is%20there%20a%20hostel%3F");
+  });
+
+  it("shows where answers come from, never the LGU facts themselves", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    const { container } = render(<HomePage />);
+    // Rule 1: fees, phone numbers and dates come from the API only.
+    expect(container.textContent).not.toMatch(/Rs\s?\d|042-|0322-|\d{1,2} Oct 20\d\d/);
+    const deckLink = screen.getAllByRole("link", { name: "Ask this question" })[0];
+    expect(deckLink.getAttribute("href")).toMatch(/^\/chat\?q=/);
+  });
+
+  it("opens one FAQ answer at a time", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(<HomePage />);
+    const first = screen.getByRole("button", { name: "Are the answers official?" });
+    const second = screen.getByRole("button", { name: "Is my voice recorded?" });
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(second);
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText(/Audio is never stored\. Your browser/)).toBeVisible();
   });
 });
 
