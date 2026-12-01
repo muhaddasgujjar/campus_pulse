@@ -26,7 +26,7 @@ export function UserBubble({
   const voice = message.modality === "voice";
   return (
     <div className="bubble-in flex flex-col items-end gap-1">
-      <div className="max-w-[85%] rounded-(--radius-md) rounded-ee-(--radius-sm) bg-user-bubble px-4 py-2 text-on-user-bubble">
+      <div className="max-w-[85%] rounded-(--radius-md) rounded-ee-(--radius-sm) bg-user-bubble px-4 py-2.5 text-on-user-bubble shadow-(--shadow-soft)">
         {voice && (
           <p className="mb-1 flex items-center gap-2 text-sm font-medium">
             <Mic size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -79,13 +79,13 @@ export function UserBubble({
 
 function Typing({ stage }: { stage: ChatMessage["stage"] }) {
   return (
-    <div className="flex items-center gap-3 text-sm text-muted">
+    <div className="flex items-center gap-3 text-sm">
       <span className="typing-dots" aria-hidden="true">
         <span />
         <span />
         <span />
       </span>
-      <span>{stage ? STAGE_TEXT[stage] : "Thinking…"}</span>
+      <span className="status-shimmer font-mono text-xs">{stage ? STAGE_TEXT[stage] : "Thinking…"}</span>
     </div>
   );
 }
@@ -111,19 +111,21 @@ export function BotMessage({
         {message.fallback ? (
           <FallbackCard office={message.office} onTellUs={message.id ? () => setFeedbackOpen(true) : undefined} />
         ) : (
-          <div className="flex flex-col gap-2 rounded-(--radius-md) rounded-es-(--radius-sm) bg-surface-1 px-4 py-3">
+          <div className="flex flex-col gap-3 rounded-(--radius-md) rounded-es-(--radius-sm) border border-border bg-surface-1 px-4.5 py-3.5 shadow-(--shadow-soft)">
             {streaming && !message.text ? (
               <Typing stage={message.stage} />
             ) : (
-              <p dir="auto" className="whitespace-pre-line">
-                <AnswerText text={body} />
-                {streaming && <span className="caret" aria-hidden="true" />}
-              </p>
+              <div className="flex flex-col gap-2.5 leading-relaxed">
+                <AnswerText
+                  text={body}
+                  trailing={streaming ? <span className="caret" aria-hidden="true" /> : null}
+                />
+              </div>
             )}
             {passedNotices.map((notice) => (
               <p
                 key={notice}
-                className="flex items-start gap-2 rounded-(--radius-sm) bg-surface-2 px-3 py-2 text-sm text-warning"
+                className="flex items-start gap-2 rounded-(--radius-sm) border border-warning-border bg-warning-tint px-3 py-2 text-sm text-warning"
               >
                 <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0" />
                 {notice}

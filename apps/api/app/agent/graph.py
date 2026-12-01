@@ -10,7 +10,9 @@ START -> normalize -> cache_lookup --hit--> END
 compose -> post_check -> finalize -> END            fallback -> finalize            <--/
 
 LLM budget: at most `max_llm_calls_per_turn` (2) per turn: plan (fast) + compose (main).
-Exact data uses templates (0 calls); knowledge without an LLM quotes the best chunk.
+The LLM writes every answer in a friendly tone (LLM_COMPOSE_EXACT, D15 amended
+2026-12-01); templates answer when no LLM is available, it fails or a number is invented.
+Knowledge without an LLM quotes the best chunk.
 """
 
 from typing import Any, Literal
@@ -224,11 +226,12 @@ async def retrieve(state: AgentState, runtime: Runtime[AgentDeps]) -> dict[str, 
     # Retry once with the student's own words (ANS-4) at zero LLM cost. The retry is keyword
     # only: a turn makes at most 1 embedding call (D15).
     query = planned if attempts == 0 else state["redacted_query"]
+    # The planner's category is a free-text guess, and the search matches categories exactly:
+    # "eligibility" or "admission" found nothing when entries were filed under "admissions" or
+    # "programs" (live test, 2026-12-01). Search every approved category; ranking does the rest.
     tool_result, search = await search_knowledge(
         _tool_ctx(deps),
-        SearchArgs(
-            query=query[:300], category=state["plan"].category, k=deps.settings.retrieval_top_k
-        ),
+        SearchArgs(query=query[:300], category=None, k=deps.settings.retrieval_top_k),
         deps.embedder if attempts == 0 else None,
     )
     verdict = grade(
@@ -261,7 +264,12 @@ async def compose(state: AgentState, runtime: Runtime[AgentDeps]) -> dict[str, A
     sources = dedupe_sources([s for r in results for s in r.sources])
     is_structured = results[0].tool != "search_knowledge"
     language = state["language"]
-    use_template = is_structured and language == "en" and not wants_explanation(state["query"])
+    use_template = (
+        is_structured
+        and language == "en"
+        and not wants_explanation(state["query"])
+        and not deps.settings.llm_compose_exact
+    )
     template_mode = "template" if is_structured else "extractive"
     if use_template:
         return {

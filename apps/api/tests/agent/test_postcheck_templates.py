@@ -151,3 +151,23 @@ async def test_cache_ttl_and_size_limit() -> None:
     assert await cache.get("k3") == answer
     now[0] = 11
     assert await cache.get("k3") is None
+
+
+def test_stray_passed_notices_are_dropped_when_no_date_has_passed() -> None:
+    """Live test 2026-12-01: the model added the notice to a contact answer and wrote
+    'This date has not passed.' to a fee answer."""
+    text = (
+        "Admission fee: **Rs 10,000** (FY 2026-27). This date has not passed. "
+        "This date has passed. Please confirm with the Test Exam Office.\n\nAnything else?"
+    )
+    check = check_llm_answer(text, [_fee()], "fees?", TODAY)
+    assert check.ok
+    assert "has passed" not in check.answer and "has not passed" not in check.answer
+    assert check.answer.startswith("Admission fee: **Rs 10,000** (FY 2026-27).")
+    assert check.answer.endswith("Anything else?")
+
+
+def test_a_real_passed_notice_is_kept() -> None:
+    text = "It was 2 Oct 2026. This date has passed. Please confirm with the Test Admission Office."
+    check = check_llm_answer(text, [_passed_date()], "deadline?", TODAY)
+    assert check.ok and check.answer.count("This date has passed.") == 1

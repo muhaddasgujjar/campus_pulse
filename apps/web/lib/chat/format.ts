@@ -41,10 +41,7 @@ export function verifiedBadge(sources: Source[]): Badge | null {
 
 const PASSED = /This date has passed\. Please confirm with the [^.]+\./g;
 
-/**
- * Answers are shown as plain text. The composer is told not to use markdown; if an LLM still
- * sends bold or heading markers, drop the markers and keep the words. "- " lists stay.
- */
+/** Plain text without bold or heading markers (used where formatting cannot be shown). */
 export function stripMarkdown(text: string): string {
   return text
     .replace(/\*\*(.+?)\*\*/g, "$1")
@@ -60,7 +57,8 @@ export type AnswerParts = { body: string; passedNotices: string[] };
  * rows (DESIGN.md Section 4, passed-date notice). The stored answer text is unchanged.
  */
 export function answerParts(text: string, hasSources: boolean): AnswerParts {
-  let body = stripMarkdown(text);
+  // Bold and "- " lists are shown (renderAnswer); headings are not used in chat bubbles.
+  let body = text.replace(/^#{1,6}\s+/gm, "").replace(/__(.+?)__/g, "**$1**");
   if (hasSources) {
     const lines = body.split("\n");
     while (lines.length > 1 && /^Source: /.test(lines[lines.length - 1] ?? "")) lines.pop();
@@ -107,3 +105,57 @@ export const STAGE_TEXT: Record<string, string> = {
   reading: "Reading approved documents…",
   writing: "Writing…",
 };
+
+export type AnswerBlock =
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; ordered: boolean; items: string[] };
+
+const BULLET = /^\s*(?:[-*•])\s+(.*)$/;
+const NUMBERED = /^\s*\d{1,2}[.)]\s+(.*)$/;
+
+/**
+ * The answer as paragraphs and lists (D15 amended 2026-12-01: friendly answers with light
+ * formatting). Blank lines separate paragraphs; "- ", "* ", "• " and "1. " start list items.
+ */
+export function answerBlocks(text: string): AnswerBlock[] {
+  const blocks: AnswerBlock[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length) blocks.push({ kind: "paragraph", text: paragraph.join("\n") });
+    paragraph = [];
+  };
+  for (const line of text.split("\n")) {
+    const bullet = BULLET.exec(line);
+    const numbered = bullet ? null : NUMBERED.exec(line);
+    const item = bullet?.[1] ?? numbered?.[1];
+    if (item !== undefined) {
+      flush();
+      const ordered = Boolean(numbered);
+      const last = blocks[blocks.length - 1];
+      if (last?.kind === "list" && last.ordered === ordered) last.items.push(item);
+      else blocks.push({ kind: "list", ordered, items: [item] });
+    } else if (!line.trim()) {
+      flush();
+    } else {
+      paragraph.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+
+export type Inline = { bold: boolean; text: string };
+
+/** "**Rs 7,744** per credit hour" -> bold and plain runs. Unpaired ** stay as text. */
+export function inlineRuns(text: string): Inline[] {
+  const runs: Inline[] = [];
+  let last = 0;
+  for (const match of text.matchAll(/\*\*(.+?)\*\*/g)) {
+    const index = match.index ?? 0;
+    if (index > last) runs.push({ bold: false, text: text.slice(last, index) });
+    runs.push({ bold: true, text: match[1] ?? "" });
+    last = index + match[0].length;
+  }
+  if (last < text.length) runs.push({ bold: false, text: text.slice(last) });
+  return runs;
+}
