@@ -167,6 +167,8 @@ Templates: [`apps/api/.env.example`](apps/api/.env.example) and [`apps/web/.env.
 | `GET /api/conversations/{id}/messages` | Latest 100 messages of a conversation (reload, CHAT-9) |
 | `POST /api/feedback` | Thumbs up or down on an answer, with an optional reason and comment (CHAT-4) |
 | `GET /api/deadlines?program=` | Upcoming key dates for the deadlines card (CHAT-7) |
+| `GET /api/offices` | Office contacts for the Contact page (from the `offices` table) |
+| `POST /api/missing-question` | Contact form: `{topic, question}`, redacted and queued as an unanswered question; rate limited |
 | `GET /api/me`, `PUT /api/me/profile`, `DELETE /api/me/data` | Signed-in user: role and permissions, student profile, "Delete my data" (chats and profile details) |
 | `/api/admin/*` | Admin portal (Bearer token): `kb`, `documents` (+ `preview`), `approvals`, `review`, `unanswered`, `tables/{faculty,timetable,fees,offices,key-dates}`, `import/{timetable,faculty}`, `lookups`, `users`, `audit`, `metrics`, `settings`, `export` (admin: zip of every table, JSON and CSV) |
 | `POST /internal/jobs/daily` | Daily maintenance (header `X-Internal-Jobs-Secret`, 404 without `INTERNAL_JOBS_SECRET`): retention purge, expiry counts, usage, database size alert at 80 %, keep-alive. Called by the `jobs` workflow |

@@ -19,6 +19,7 @@ from app.api import (
     health,
     internal_jobs,
     public,
+    site,
     voice,
 )
 from app.core.auth import TokenVerifier
@@ -112,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(voice.router)
     app.include_router(chat_ws.router)
     app.include_router(account.router)
+    app.include_router(site.router)
     app.include_router(admin_content.router)
     app.include_router(admin_tables.router)
     app.include_router(admin_people.router)
