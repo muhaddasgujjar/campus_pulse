@@ -13,3 +13,16 @@ export const institution = {
   disclaimer:
     "Answers are based on information verified by LGU offices. Please confirm important decisions with the relevant office.",
 } as const;
+
+/**
+ * Faculties and offices named on the home page ribbon (seed/lgu/departments.csv and offices.csv).
+ * Names only: contact details always come from the API (GET /api/offices).
+ */
+export const campusUnits = [
+  "Computer Sciences",
+  "Social Sciences",
+  "Languages",
+  "Basic Sciences",
+  "Admission Office",
+  "Exam Office",
+] as const;

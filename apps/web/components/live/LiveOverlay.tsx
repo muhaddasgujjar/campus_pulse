@@ -123,7 +123,7 @@ export function LiveOverlay({ messages, notice, onAsk, onClose, deps }: LiveOver
                 saveSpeechLang(option);
                 session.current?.setLanguage(option);
               }}
-              className={`min-h-8 px-3 ${lang === option ? "bg-surface-teal text-accent" : "text-muted"}`}
+              className={`min-h-8 px-3 ${lang === option ? "bg-surface-tint text-accent" : "text-muted"}`}
             >
               {option === "en" ? "EN" : "اردو"}
             </button>

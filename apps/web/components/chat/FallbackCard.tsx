@@ -13,8 +13,8 @@ type FallbackCardProps = {
  */
 export function FallbackCard({ office, onTellUs }: FallbackCardProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-(--radius-md) border border-border-teal bg-surface-teal p-4">
-      <p className="font-medium">I don&apos;t have verified information on this.</p>
+    <div className="flex flex-col gap-3 rounded-(--radius-md) border border-border-strong bg-surface-tint p-4">
+      <p className="m-0 font-serif text-[21px] leading-tight text-primary">I don&apos;t have verified information on this.</p>
       {office?.name && (
         <div className="flex flex-col gap-2 text-sm">
           <p>
@@ -27,7 +27,7 @@ export function FallbackCard({ office, onTellUs }: FallbackCardProps) {
                 key={phone}
                 href={`tel:${phone.split("-").slice(0, 2).join("")}`}
                 aria-label={`Call ${phone}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-(--radius-pill) bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"
+                className="call-link inline-flex min-h-11 items-center gap-2 rounded-(--radius-sm) bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"
               >
                 <Phone size={16} strokeWidth={1.75} aria-hidden="true" />
                 {phone}
@@ -37,7 +37,7 @@ export function FallbackCard({ office, onTellUs }: FallbackCardProps) {
               <a
                 href={`mailto:${office.email}`}
                 aria-label={`Email ${office.email}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-(--radius-pill) border border-border-teal px-4 text-accent hover:bg-surface-2"
+                className="inline-flex min-h-11 items-center gap-2 rounded-(--radius-sm) border border-primary bg-surface-1 px-4 font-semibold text-primary hover:bg-surface-2"
               >
                 <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
                 {office.email}

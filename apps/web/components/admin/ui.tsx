@@ -29,7 +29,7 @@ type Tone = "primary" | "secondary" | "danger" | "ghost";
 
 const TONE: Record<Tone, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
-  secondary: "border border-border bg-surface-2 text-text hover:border-border-teal",
+  secondary: "border border-border bg-surface-2 text-text hover:border-border-strong",
   danger: "border border-danger text-danger hover:bg-surface-2",
   ghost: "text-accent hover:bg-surface-2",
 };
@@ -49,7 +49,7 @@ export function Button({
 }
 
 const CONTROL =
-  "min-h-11 w-full rounded-(--radius-sm) border border-border bg-surface-2 px-3 text-sm text-text placeholder:text-muted focus:border-border-teal";
+  "min-h-11 w-full rounded-(--radius-sm) border border-border bg-surface-2 px-3 text-sm text-text placeholder:text-muted focus:border-border-strong";
 
 export function Field({
   label,
@@ -164,7 +164,7 @@ export function Notice({ tone, children }: { tone: "error" | "success" | "info";
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`mb-4 flex items-start gap-2 rounded-(--radius-sm) border border-border bg-surface-teal px-3 py-2 text-sm ${color}`}
+      className={`mb-4 flex items-start gap-2 rounded-(--radius-sm) border border-border bg-surface-tint px-3 py-2 text-sm ${color}`}
     >
       <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <div>{children}</div>

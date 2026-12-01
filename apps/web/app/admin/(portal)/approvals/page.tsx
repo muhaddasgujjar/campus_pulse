@@ -39,7 +39,7 @@ function Diff({ item }: { item: Approval }) {
             const after = item.proposed[key];
             const changed = item.current !== null && show(before) !== show(after);
             return (
-              <tr key={key} className={`border-t border-border align-top ${changed ? "bg-surface-teal" : ""}`}>
+              <tr key={key} className={`border-t border-border align-top ${changed ? "bg-surface-tint" : ""}`}>
                 <th scope="row" className="px-2 py-2 text-start font-medium">
                   {key.replace(/_id$/, "").replaceAll("_", " ")}
                   {changed ? (

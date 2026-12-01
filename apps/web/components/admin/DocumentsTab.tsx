@@ -104,7 +104,7 @@ function UploadDialog({ onClose, onDone }: { onClose: () => void; onDone: (title
           onDragLeave={() => setOver(false)}
           onDrop={drop}
           className={`flex cursor-pointer flex-col items-center gap-2 rounded-(--radius-md) border-2 border-dashed px-4 py-8 text-center text-sm ${
-            over ? "border-primary bg-surface-teal" : "border-border"
+            over ? "border-primary bg-surface-tint" : "border-border"
           }`}
         >
           <FileUp size={28} className="text-accent" aria-hidden="true" />

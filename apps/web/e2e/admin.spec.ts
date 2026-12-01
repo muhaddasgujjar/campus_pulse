@@ -15,7 +15,7 @@ async function signIn(page: Page, email: string) {
 
 async function signOutOf(page: Page) {
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff and admin." })).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the portal needs a sign-in", async ({ page }) => {
   await page.goto("/admin/users");
-  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff and admin." })).toBeVisible();
 });
 
 test("staff without a department are not offered the timetable import", async ({ page }) => {

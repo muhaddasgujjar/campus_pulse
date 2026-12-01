@@ -14,7 +14,7 @@ export function VerifiedBadge({ sources }: { sources: Source[] }) {
   const Icon = badge.kind === "verified" ? CircleCheck : CircleAlert;
   return (
     <p
-      className={`flex items-center gap-1.5 text-xs font-medium ${badge.kind === "verified" ? "text-success" : "text-warning"}`}
+      className={`badge-in inline-flex items-center gap-1.5 self-start rounded-(--radius-pill) px-2.5 py-1 font-mono text-[11px] ${badge.kind === "verified" ? "bg-surface-tint text-success" : "bg-warning-tint text-warning"}`}
     >
       <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
       {badge.text}
@@ -36,7 +36,7 @@ export function SourceChips({ sources }: { sources: Source[] }) {
               <button
                 type="button"
                 onClick={() => setOpen(source)}
-                className="inline-flex min-h-8 max-w-64 items-center gap-1.5 rounded-(--radius-pill) bg-surface-2 px-3 py-1 text-xs text-accent hover:bg-surface-teal"
+                className="inline-flex min-h-8 max-w-64 items-center gap-1.5 rounded-(--radius-pill) border border-border bg-bg px-3 py-1 font-mono text-[11px] text-primary transition-colors hover:border-gold hover:bg-surface-1"
               >
                 <Icon size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
                 <span className="truncate">{source.title}</span>

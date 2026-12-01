@@ -34,9 +34,9 @@ export function DeadlinesCard({ program, onAsk }: { program: string | null; onAs
   return (
     <section
       aria-labelledby="deadlines-title"
-      className="w-full max-w-md rounded-(--radius-md) border border-border-teal bg-surface-teal p-4 text-start"
+      className="w-full max-w-md rounded-(--radius-lg) border border-border bg-surface-1 p-5 text-start"
     >
-      <h2 id="deadlines-title" className="mb-2 flex items-center gap-2 text-sm font-semibold">
+      <h2 id="deadlines-title" className="mb-2 flex items-center gap-2 font-mono text-[11px] font-normal tracking-[0.12em] text-label uppercase">
         <CalendarClock size={16} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
         Upcoming deadlines{program ? ` for ${program}` : ""}
       </h2>
