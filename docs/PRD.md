@@ -74,7 +74,7 @@ Campus Pulse AI gives LGU students fast, personalised support through a **WhatsA
 | Priority | Items |
 |---|---|
 | **Must** | WhatsApp-style chat with WebSocket streaming, RAG plus structured tools, certified KB with approval workflow, document upload (text PDFs and Word .docx), fallback, citations and verified badges, voice messages (STT, TTS), admin portal with RBAC and audit log, Redis (sessions, rate limit, cache), Docker, free-tier deployment (Vercel, Render, Supabase) with CI/CD, monitoring, golden-set evaluation |
-| **Should** | Student profile (program, semester, section) for personalised answers, upcoming-deadlines card, live-fetch tool for volatile pages, live conversational voice mode (hands-free), Urdu and Roman Urdu quality pass, expiry review queue, unanswered-questions queue |
+| **Should** | Public website (Home, Services, Contact with a missing-question form, Sign in), added by the user on 2026-12-01 with the redesign, student profile (program, semester, section) for personalised answers, upcoming-deadlines card, live-fetch tool for volatile pages, live conversational voice mode (hands-free), Urdu and Roman Urdu quality pass, expiry review queue, unanswered-questions queue |
 | **Could** | WebRTC-based live agent, LGU-email OTP to verify a student, deadline reminders (email or push), weekly "page changed" alerts, 3D avatar |
 | **Won't** | See Non-Goals |
 
